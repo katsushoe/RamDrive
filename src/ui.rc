@@ -1,0 +1,105 @@
+﻿#pragma code_page(65001)
+#define WS_TABSTOP 0x10000
+1 ICON "src/ramdrive.ico"
+100 DIALOGEX 0, 0, 284, 300
+STYLE 0x80C800C0
+CAPTION "RamDrive の作成・管理"
+FONT 10, "Yu Gothic UI"
+BEGIN
+ LTEXT "作成設定（作成に成功すると保存されます）", -1, 12, 10, 260, 14
+ LTEXT "ドライブ", -1, 12, 32, 62, 12
+ LTEXT "容量 (MiB)", -1, 90, 32, 80, 12
+ LTEXT "ファイルシステム", -1, 182, 32, 89, 12
+ COMBOBOX 101, 12, 46, 62, 124, 0x50210003
+ EDITTEXT 102, 90, 46, 76, 16, 0x50012080
+ COMBOBOX 103, 182, 46, 89, 54, 0x50210003
+ CONTROL "物理メモリを使用（AWE・並列処理向け）", 108, "Button", 0x50010003, 12, 71, 260, 15
+ CONTROL "大容量ファイル向け（NTFS・AWE・1024 MiB 以上）", 109, "Button", 0x50010003, 12, 90, 260, 15
+ GROUPBOX "選択中のドライブ", -1, 12, 110, 260, 60
+ LTEXT "", 111, 20, 123, 190, 29
+ PUSHBUTTON "更新", 110, 214, 124, 48, 19
+ LTEXT "", 112, 20, 153, 242, 13
+ CONTROL "再作成時に容量を自動起動設定にも反映する", 114, "Button", 0x50010003, 12, 176, 260, 15
+ LTEXT "解除・再起動でデータが消えます。必要なファイルは別のドライブに保存してください。", -1, 12, 197, 260, 25
+ LTEXT "", 104, 12, 224, 260, 42
+ PUSHBUTTON "作成", 105, 12, 269, 49, 20
+ PUSHBUTTON "再作成…", 113, 66, 269, 63, 20
+ PUSHBUTTON "解除…", 106, 134, 269, 53, 20
+ PUSHBUTTON "AIM を導入…", 107, 192, 269, 80, 20
+END
+
+200 DIALOGEX 0, 0, 336, 218
+STYLE 0x80C800C0
+CAPTION "RamDrive 一覧"
+FONT 10, "Yu Gothic UI"
+BEGIN
+ LTEXT "マウント中の RAM ディスク", -1, 12, 10, 220, 14
+ PUSHBUTTON "更新", 204, 268, 7, 56, 18
+ LISTBOX 201, 12, 32, 312, 117, 0x50A10181
+ LTEXT "", 202, 12, 154, 312, 26
+ PUSHBUTTON "作成設定…", 203, 12, 186, 90, 21
+ PUSHBUTTON "選択して管理…", 205, 108, 186, 100, 21
+ PUSHBUTTON "トレイに戻す", 2, 231, 186, 93, 21
+END
+
+300 MENU
+BEGIN
+ POPUP "RamDrive"
+ BEGIN
+  MENUITEM "RamDrive 一覧を開く", 301
+  MENUITEM "作成設定…", 203
+  MENUITEM "自動起動設定…", 304
+  MENUITEM "初期フォルダ設定…", 305
+  MENUITEM "バージョン情報", 302
+  MENUITEM SEPARATOR
+  POPUP "RAM ディスク"
+  BEGIN
+   MENUITEM "状態を確認", 204
+   MENUITEM SEPARATOR
+   MENUITEM "作成…", 203
+   MENUITEM "管理・解除…", 301
+  END
+  MENUITEM SEPARATOR
+  MENUITEM "終了", 303
+ END
+END
+
+400 DIALOGEX 0, 0, 284, 246
+STYLE 0x80C800C0
+CAPTION "RamDrive 自動起動設定"
+FONT 10, "Yu Gothic UI"
+BEGIN
+ CONTROL "Windows サインイン時にトレイアプリを起動する", 401, "Button", 0x50010003, 12, 10, 260, 15
+ CONTROL "次の RAM ディスクを自動作成する", 402, "Button", 0x50010003, 12, 31, 260, 15
+ LTEXT "ドライブ", -1, 12, 56, 62, 12
+ LTEXT "容量 (MiB)", -1, 90, 56, 80, 12
+ LTEXT "ファイルシステム", -1, 182, 56, 89, 12
+ COMBOBOX 101, 12, 70, 62, 124, 0x50210003
+ EDITTEXT 102, 90, 70, 76, 16, 0x50012080
+ COMBOBOX 103, 182, 70, 89, 54, 0x50210003
+ CONTROL "物理メモリを使用（AWE）", 108, "Button", 0x50010003, 12, 94, 260, 15
+ CONTROL "大容量ファイル向け（NTFS・AWE・1024 MiB 以上）", 109, "Button", 0x50010003, 12, 113, 260, 15
+ LTEXT "次のサインインから適用します。使用中のドライブは変更しません。再起動前のファイルは復元されません。", -1, 12, 139, 260, 35
+ LTEXT "", 104, 12, 177, 260, 32
+ PUSHBUTTON "保存", 403, 111, 215, 75, 20
+ PUSHBUTTON "キャンセル", 2, 192, 215, 80, 20
+END
+
+500 DIALOGEX 0, 0, 316, 208
+STYLE 0x80C800C0
+CAPTION "RamDrive 初期フォルダ設定"
+FONT 10, "Yu Gothic UI"
+BEGIN
+ CONTROL "自動作成時に初期フォルダをコピーする", 501, "Button", 0x50010003, 12, 10, 292, 15
+ LTEXT "コピー元フォルダ", -1, 12, 33, 290, 13
+ EDITTEXT 502, 12, 48, 228, 17, 0x50810080
+ PUSHBUTTON "参照…", 503, 246, 47, 58, 19
+ CONTROL "フォルダ構成のみ", 504, "Button", 0x50030009, 12, 76, 129, 15
+ CONTROL "ファイルも含める", 505, "Button", 0x50000009, 151, 76, 150, 15
+ CONTROL "手動作成時にも適用する", 506, "Button", 0x50030003, 12, 97, 290, 15
+ LTEXT "コピー元の中身を新しい RAM ディスクの直下に作成します。既存のディスクやコピー元は変更しません。", -1, 12, 118, 292, 27
+ LTEXT "", 104, 12, 146, 292, 28
+ PUSHBUTTON "保存", 507, 143, 178, 75, 20
+ PUSHBUTTON "キャンセル", 2, 224, 178, 80, 20
+END
+

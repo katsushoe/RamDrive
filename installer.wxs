@@ -1,0 +1,45 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="RamDrive" Manufacturer="RamDrive" Version="0.8.2" UpgradeCode="39B8919D-30F6-422A-A92E-C66DA48FF3DB" Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of RamDrive is installed."/>
+    <MediaTemplate EmbedCab="yes"/>
+    <Property Id="INSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="RememberPath" Root="HKLM" Key="SOFTWARE\RamDrive" Name="InstallDir" Type="directory" Bitness="always64"/>
+    </Property>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="RamDrive">
+        <Component Id="App" Guid="*">
+          <CreateFolder>
+            <PermissionEx Sddl="D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)"/>
+          </CreateFolder>
+          <RegistryValue Root="HKLM" Key="SOFTWARE\RamDrive" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string"/>
+          <File Source="target\release\ramdrive.exe" KeyPath="yes">
+            <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="RamDrive" Advertise="yes" WorkingDirectory="INSTALLFOLDER"/>
+          </File>
+        </Component>
+        <Component Id="Part0"><File Source="target\x64\aim_ll.exe"/></Component>
+        <Component Id="Part1"><File Source="target\x64\aimapi.dll"/></Component>
+        <Component Id="Part2"><File Source="target\AIM-LICENSE.md"/></Component>
+        <Component Id="Part3"><File Source="README.md"/></Component>
+        <Component Id="PerformanceDoc"><File Source="PERFORMANCE.md"/></Component>
+        <Directory Id="ControlDir" Name="CtlUnit">
+          <Component Id="Part4"><File Source="target\CtlUnit\ctlunit.inf"/></Component>
+          <Component Id="Part5"><File Source="target\CtlUnit\ctlunit.cat"/></Component>
+        </Directory>
+        <Directory Id="DriverDir" Name="Win10">
+          <Component Id="Part6"><File Source="target\Win10\phdskmnt.inf"/></Component>
+          <Component Id="Part7"><File Source="target\Win10\phdskmnt.cat"/></Component>
+          <Directory Id="Driver64" Name="x64">
+            <Component Id="Part8"><File Source="target\Win10\x64\aimwrfltr.sys"/></Component>
+            <Component Id="Part9"><File Source="target\Win10\x64\awealloc.sys"/></Component>
+            <Component Id="Part10"><File Source="target\Win10\x64\deviodrv.sys"/></Component>
+            <Component Id="Part11"><File Source="target\Win10\x64\deviosvc.exe"/></Component>
+            <Component Id="Part12"><File Source="target\Win10\x64\phdskmnt.sys"/></Component>
+            <Component Id="Part13"><File Source="target\Win10\x64\VhdAccess.sys"/></Component>
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder"/>
+    <Feature Id="Main"><ComponentRef Id="App"/><ComponentRef Id="PerformanceDoc"/><ComponentRef Id="Part0"/><ComponentRef Id="Part1"/><ComponentRef Id="Part2"/><ComponentRef Id="Part3"/><ComponentRef Id="Part4"/><ComponentRef Id="Part5"/><ComponentRef Id="Part6"/><ComponentRef Id="Part7"/><ComponentRef Id="Part8"/><ComponentRef Id="Part9"/><ComponentRef Id="Part10"/><ComponentRef Id="Part11"/><ComponentRef Id="Part12"/><ComponentRef Id="Part13"/></Feature>
+  </Package>
+</Wix>
