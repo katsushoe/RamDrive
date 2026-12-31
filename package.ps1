@@ -19,8 +19,17 @@ if (!(Test-Path target/AIM-LICENSE.md)) {
 foreach ($file in 'x64/aim_ll.exe','x64/aimapi.dll','Win10/phdskmnt.cat','CtlUnit/ctlunit.cat') {
     if ((Get-AuthenticodeSignature "target/$file").Status -ne 'Valid') { throw "Invalid signature: $file" }
 }
-cargo rustc --locked --release --bin ramdrive -- -C link-arg=/MANIFEST:EMBED -C "link-arg=/MANIFESTUAC:level='requireAdministrator' uiAccess='false'"
-if ($LASTEXITCODE) { throw 'Build failed' }
+$previousFlags = $env:RUSTFLAGS
+try {
+    # A clean Windows installation may not have the Visual C++ redistributable.
+    $env:RUSTFLAGS = "$previousFlags -C target-feature=+crt-static".Trim()
+    cargo rustc --locked --release --bin ramdrive -- -C link-arg=/MANIFEST:EMBED -C "link-arg=/MANIFESTUAC:level='requireAdministrator' uiAccess='false'"
+    if ($LASTEXITCODE) { throw 'Build failed' }
+    cargo build --locked --release --lib --features installer
+    if ($LASTEXITCODE) { throw 'Driver setup build failed' }
+} finally {
+    $env:RUSTFLAGS = $previousFlags
+}
 $version = ([xml](Get-Content installer.wxs -Raw)).Wix.Package.Version
 if (!(Select-String -Path Cargo.toml -SimpleMatch ('version = "' + $version + '"') -Quiet)) { throw 'Version mismatch' }
 $msi = "target/RamDrive-$version-x64.msi"

@@ -1,7 +1,13 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="RamDrive" Manufacturer="Akatsukisoft" Version="0.9.0" UpgradeCode="39B8919D-30F6-422A-A92E-C66DA48FF3DB" Scope="perMachine">
+  <Package Name="RamDrive" Manufacturer="Akatsukisoft" Version="0.10.1" UpgradeCode="39B8919D-30F6-422A-A92E-C66DA48FF3DB" Scope="perMachine">
     <MajorUpgrade DowngradeErrorMessage="A newer version of RamDrive is installed."/>
     <MediaTemplate EmbedCab="yes"/>
+    <Binary Id="DriverSetup" SourceFile="target\release\ramdrive_setup.dll"/>
+    <CustomAction Id="EnsureAim" BinaryRef="DriverSetup" DllEntry="EnsureAim"
+                  Execute="deferred" Impersonate="no" Return="check"/>
+    <InstallExecuteSequence>
+      <Custom Action="EnsureAim" Before="InstallFinalize" Condition="NOT (REMOVE~=&quot;ALL&quot;) AND &amp;Main=3"/>
+    </InstallExecuteSequence>
     <Property Id="INSTALLFOLDER" Secure="yes">
       <RegistrySearch Id="RememberPath" Root="HKLM" Key="SOFTWARE\RamDrive" Name="InstallDir" Type="directory" Bitness="always64"/>
     </Property>

@@ -38,7 +38,7 @@ unsafe fn read(h: HWND, id: i32) -> String {
 }
 unsafe fn set_busy(h: HWND, b: bool) {
     BUSY.store(b, Ordering::Relaxed);
-    for id in [101, 102, 103, 107, 108, 109, 110] {
+    for id in [101, 102, 103, 108, 109, 110] {
         EnableWindow(GetDlgItem(h, id), (!b) as i32);
     }
     for id in [105, 106, 113, 114] {
@@ -153,7 +153,6 @@ unsafe fn current_profile(h: HWND) -> Profile {
     }
 }
 unsafe fn start(h: HWND, action: usize, message: &'static str) {
-    if action==107 && MessageBoxW(h,wide("この PC に AIM ドライバーをインストールしますか？\n他のアプリと共有され、RamDrive を削除しても残ります。").as_ptr(),wide("RamDrive").as_ptr(),MB_YESNO|MB_DEFBUTTON2|MB_ICONWARNING)!=IDYES{return}
     let remove = action == 106;
     let recreate = action == 113;
     let sync_size = recreate && SendDlgItemMessageW(h, 114, BM_GETCHECK, 0, 0) == 1;
@@ -206,8 +205,6 @@ unsafe fn start(h: HWND, action: usize, message: &'static str) {
         h,
         if action == 110 {
             message
-        } else if action == 107 {
-            "AIM を導入しています…"
         } else if remove {
             "解除しています…"
         } else if recreate {
@@ -221,7 +218,6 @@ unsafe fn start(h: HWND, action: usize, message: &'static str) {
         .spawn(move || {
             let mut resize = None;
             let result = match target {
-                None if action == 107 => aim::install(),
                 Some(id) if remove => aim::remove(&d, id),
                 None if action == 110 => Ok(message.to_string()),
                 other => match other {
@@ -396,7 +392,7 @@ unsafe extern "system" fn dialog(h: HWND, msg: u32, w: WPARAM, _l: LPARAM) -> is
                 start(h, 110, "")
             }
             110 => start(h, 110, ""),
-            id @ (105..=107 | 113) => start(h, id, ""),
+            id @ (105..=106 | 113) => start(h, id, ""),
             2 => {
                 EndDialog(h, 0);
             }
@@ -447,6 +443,7 @@ fn dialog_defaults_and_busy_state() {
         assert_eq!(read(h, 102), "1024");
         assert!(read(h, 112).contains("MiB"));
         assert_eq!(read(h, 103), "NTFS");
+        assert!(GetDlgItem(h, 107).is_null());
         assert!(!GetDlgItem(h, 108).is_null());
         assert_eq!(SendDlgItemMessageW(h, 108, BM_GETCHECK, 0, 0), 0);
         SendDlgItemMessageW(h, 108, BM_CLICK, 0, 0);

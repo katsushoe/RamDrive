@@ -71,13 +71,10 @@ fn tool(dir: &Path, args: &[&str], limit: Duration) -> Result<String> {
     if creating {
         crate::startup::stage(&format!("AIM exit={status}"));
     }
-    if status.code() == Some(1) && matches!(args, ["--install", _]) {
-        return Err("導入を完了するには Windows を再起動してください。".into());
-    }
     if !status.success() && !(args == ["-l"] && status.code() == Some(1)) {
         return Err(match status.code() {
             Some(4) => {
-                "AIM に接続できません。未導入の場合は「AIM を導入…」を選んでください。".into()
+                "AIM に接続できません。再起動が必要か確認し、未導入の場合は RamDrive の MSI で修復してください。".into()
             }
             _ => format!(
                 "AIM エラー（{}）。ドライバーとディスクの使用状況を確認してください。",
@@ -98,20 +95,6 @@ fn run(args: &[&str]) -> Result<String> {
         args,
         timeout(args),
     )
-}
-pub fn install() -> Result<String> {
-    let exe = env::current_exe().map_err(|e| e.to_string())?;
-    let dir = exe.parent().ok_or("配置先が不明です。")?;
-    if !dir.join("Win10/phdskmnt.inf").is_file() {
-        return Err("ドライバーがありません。RamDrive を修復してください。".into());
-    }
-    tool(
-        dir,
-        &["--install", dir.to_str().ok_or("配置先を読み取れません。")?],
-        Duration::from_secs(300),
-    )?;
-    run(&["-l"])?;
-    Ok("AIM ドライバーを導入しました。".into())
 }
 pub fn letter(d: &str) -> Result<u32> {
     match d.as_bytes() {
@@ -510,7 +493,7 @@ mod tests {
             Duration::from_secs(15),
         )
         .unwrap_err();
-        assert!(e.contains("AIM を導入"), "{e}");
+        assert!(e.contains("MSI で修復"), "{e}");
     }
     #[test]
     fn missing_tools() {
