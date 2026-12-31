@@ -35,6 +35,14 @@ pub fn task(setting: Option<&Setting>) -> aim::Result<Setting> {
     run_task(setting, None)
 }
 
+pub fn migrate() -> aim::Result<()> {
+    let current = task(None)?;
+    if current != Setting::Off {
+        run_task(Some(&current), Some(&current.value()))?;
+    }
+    Ok(())
+}
+
 fn run_task(setting: Option<&Setting>, expected: Option<&str>) -> aim::Result<Setting> {
     let value = setting.map(Setting::value).unwrap_or_else(|| "read".into());
     let failed =
@@ -138,6 +146,7 @@ fn resize_keeps_startup_options() {
 
 thread_local! {
     static TRACE:std::cell::RefCell<Option<(Instant,String)>>=const {std::cell::RefCell::new(None)};
+    static BOOT:std::cell::Cell<bool>=const {std::cell::Cell::new(false)};
 }
 pub fn stage(message: &str) {
     use windows_sys::Win32::System::Registry::*;
@@ -147,9 +156,18 @@ pub fn stage(message: &str) {
             let data = aim::wide(log);
             unsafe {
                 RegSetKeyValueW(
-                    HKEY_CURRENT_USER,
+                    if BOOT.get() {
+                        HKEY_LOCAL_MACHINE
+                    } else {
+                        HKEY_CURRENT_USER
+                    },
                     aim::wide(r"Software\RamDrive").as_ptr(),
-                    aim::wide("LastAutoCreate").as_ptr(),
+                    aim::wide(if BOOT.get() {
+                        "LastBootCreate"
+                    } else {
+                        "LastAutoCreate"
+                    })
+                    .as_ptr(),
                     REG_SZ,
                     data.as_ptr().cast(),
                     (data.len() * 2) as u32,
@@ -159,25 +177,37 @@ pub fn stage(message: &str) {
     });
 }
 pub fn automatic(args: &[String]) -> aim::Result<()> {
+    traced(false, || logon(args))
+}
+pub fn traced(boot: bool, work: impl FnOnce() -> aim::Result<()>) -> aim::Result<()> {
+    BOOT.set(boot);
     TRACE.set(Some((
         Instant::now(),
         format!("pid={}", std::process::id()),
     )));
     stage("start");
-    let result = logon(args);
+    let result = work();
     match &result {
         Ok(()) => stage("OK"),
         Err(e) => stage(&format!("ERROR {e}")),
     }
     TRACE.set(None);
+    BOOT.set(false);
     result
 }
 fn logon(args: &[String]) -> aim::Result<()> {
     match args {
         [] => Ok(()),
         [flag] if flag == "--logon" => Ok(()),
+        [flag, pair] if flag == "--tray" => crate::boot::finish(pair),
         [flag, value] if flag == "--logon" => {
             let p = Profile::decode(value).ok_or("自動作成の設定が無効です。")?;
+            // A pre-upgrade task can still fire once before the user opens settings.
+            let setting = Setting::Disk(p);
+            let migration = run_task(Some(&setting), Some(&setting.value()));
+            let Setting::Disk(p) = setting else {
+                unreachable!()
+            };
             stage(&format!("inspect {} {}MiB", p.drive, p.size));
             if aim::inspect(&p.drive)?.available {
                 let created = aim::create(&p.drive, &p.size, &p.fs, p.kind, p.large)?;
@@ -187,7 +217,7 @@ fn logon(args: &[String]) -> aim::Result<()> {
             } else {
                 stage("already mounted");
             }
-            Ok(())
+            migration.map(|_| ())
         }
         _ => Err("起動引数を確認してください。".into()),
     }

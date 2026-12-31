@@ -96,6 +96,9 @@ fn run(args: &[&str]) -> Result<String> {
         timeout(args),
     )
 }
+pub fn wait_for_driver() -> Result<()> {
+    wait_for_volume(|| run(&["-l"]).map(|_| ()), Duration::from_secs(90))
+}
 pub fn letter(d: &str) -> Result<u32> {
     match d.as_bytes() {
         [c @ b'D'..=b'Z', b':'] => Ok(1u32 << (c - b'A')),

@@ -187,6 +187,41 @@ mod msi {
     }
 
     #[no_mangle]
+    pub extern "system" fn RemoveStartupTasks(session: MSIHANDLE) -> u32 {
+        let mut dir = [0u16; 512];
+        let n = unsafe {
+            windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW(
+                dir.as_mut_ptr(),
+                512,
+            )
+        } as usize;
+        if n == 0 || n >= dir.len() {
+            return ERROR_INSTALL_FAILURE;
+        }
+        let system = PathBuf::from(OsString::from_wide(&dir[..n]));
+        let status = Command::new(system.join(r"WindowsPowerShell\v1.0\powershell.exe"))
+            .current_dir(system)
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                include_str!("remove-tasks.ps1"),
+            ])
+            .creation_flags(CREATE_NO_WINDOW)
+            .stdin(Stdio::null())
+            .status();
+        if status.is_ok_and(|s| s.success()) {
+            return ERROR_SUCCESS;
+        }
+        log(
+            session,
+            INSTALLMESSAGE_ERROR,
+            "Could not remove startup tasks.",
+        );
+        ERROR_INSTALL_FAILURE
+    }
+
+    #[no_mangle]
     pub extern "system" fn EnsureAim(session: MSIHANDLE) -> u32 {
         match ensure_driver(probe, install) {
             Ok(result) => {

@@ -93,7 +93,11 @@ unsafe fn render(h: HWND, result: aim::Result<aim::Inventory>) {
 
 unsafe fn refresh(h: HWND) {
     if CREATING.load(Ordering::Relaxed) {
-        SetDlgItemTextW(h, 202, wide("RAM ディスクを自動作成しています…").as_ptr());
+        SetDlgItemTextW(
+            h,
+            202,
+            wide("自動作成の結果と初期フォルダを確認しています…").as_ptr(),
+        );
         return;
     }
     if SCANNING.swap(true, Ordering::Relaxed) {

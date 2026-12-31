@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod aim;
+mod boot;
 mod profile;
 mod startup;
 mod template;
@@ -359,7 +360,7 @@ unsafe extern "system" fn dialog(h: HWND, msg: u32, w: WPARAM, _l: LPARAM) -> is
                     EnableWindow(GetDlgItem(h, 401), 1);
                     EnableWindow(GetDlgItem(h, 403), 1);
                     options(h);
-                    show(h, "このユーザーのタスク スケジューラに登録します。");
+                    show(h, "ディスクは PC 全体で共有されます。初期コピーは本人のサインイン時に行います。");
                 }
                 Err(e) => show(h, &e),
             }
@@ -417,9 +418,15 @@ fn error() {
     }
 }
 fn main() {
+    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.first().is_some_and(|arg| arg == "--boot") {
+        std::process::exit(if boot::run(&args[1..]).is_ok() { 0 } else { 2 });
+    }
+    if args == ["--migrate-startup"] {
+        std::process::exit(if startup::migrate().is_ok() { 0 } else { 2 });
+    }
     std::panic::set_hook(Box::new(|_| error()));
     unsafe {
-        let args = std::env::args().skip(1).collect::<Vec<_>>();
         if !tray::run(args) {
             error();
             std::process::exit(1)
