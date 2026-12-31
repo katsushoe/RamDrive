@@ -50,6 +50,8 @@ BEGIN
   MENUITEM "作成設定…", 203
   MENUITEM "自動起動設定…", 304
   MENUITEM "初期フォルダ設定…", 305
+  MENUITEM "自動更新", 306
+  MENUITEM "更新を確認…", 307
   MENUITEM "バージョン情報", 302
   MENUITEM SEPARATOR
   POPUP "RAM ディスク"

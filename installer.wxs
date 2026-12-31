@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="RamDrive" Manufacturer="RamDrive" Version="0.8.2" UpgradeCode="39B8919D-30F6-422A-A92E-C66DA48FF3DB" Scope="perMachine">
+  <Package Name="RamDrive" Manufacturer="Akatsukisoft" Version="0.9.0" UpgradeCode="39B8919D-30F6-422A-A92E-C66DA48FF3DB" Scope="perMachine">
     <MajorUpgrade DowngradeErrorMessage="A newer version of RamDrive is installed."/>
     <MediaTemplate EmbedCab="yes"/>
     <Property Id="INSTALLFOLDER" Secure="yes">

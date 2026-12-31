@@ -21,6 +21,15 @@ foreach ($file in 'x64/aim_ll.exe','x64/aimapi.dll','Win10/phdskmnt.cat','CtlUni
 }
 cargo rustc --locked --release --bin ramdrive -- -C link-arg=/MANIFEST:EMBED -C "link-arg=/MANIFESTUAC:level='requireAdministrator' uiAccess='false'"
 if ($LASTEXITCODE) { throw 'Build failed' }
-wix build -arch x64 installer.wxs -o target/RamDrive-0.8.2-x64.msi
+$version = ([xml](Get-Content installer.wxs -Raw)).Wix.Package.Version
+if (!(Select-String -Path Cargo.toml -SimpleMatch ('version = "' + $version + '"') -Quiet)) { throw 'Version mismatch' }
+$msi = "target/RamDrive-$version-x64.msi"
+if (Test-Path -LiteralPath "$msi.sig") { Remove-Item -LiteralPath "$msi.sig" }
+wix build -arch x64 installer.wxs -o $msi
 if ($LASTEXITCODE) { throw 'MSI failed' }
+if ([Security.Cryptography.CngKey]::Exists('Akatsukisoft.RamDrive.Update.v1')) {
+    ./sign-update.ps1 -Msi $msi
+} else {
+    Write-Warning 'No update signing key. Local installation only.'
+}
 

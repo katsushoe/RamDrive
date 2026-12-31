@@ -1,4 +1,4 @@
-use crate::{aim, dialog, error, wide};
+use crate::{aim, dialog, error, update, wide};
 use std::{
     ptr::{null, null_mut},
     sync::{
@@ -125,6 +125,9 @@ unsafe fn popup(h: HWND) -> usize {
         error();
         return 0;
     }
+    if update::enabled() {
+        CheckMenuItem(GetSubMenu(menu, 0), 306, MF_BYCOMMAND | MF_CHECKED);
+    }
     let mut pt = POINT::default();
     GetCursorPos(&mut pt);
     SetForegroundWindow(h);
@@ -155,6 +158,8 @@ unsafe fn command(h: HWND, id: usize) {
     }
     match id {
         301 | 204 => open(h),
+        306 => update::toggle(h),
+        307 => update::start(h, false),
         305 => {
             if DialogBoxParamW(
                 GetModuleHandleW(null()),
@@ -217,8 +222,16 @@ unsafe fn command(h: HWND, id: usize) {
     }
 }
 
+unsafe fn idle(h: HWND) -> bool {
+    IsWindowEnabled(h) != 0
+        && !CREATING.load(Ordering::Relaxed)
+        && !SCANNING.load(Ordering::Relaxed)
+}
+
 unsafe extern "system" fn window(h: HWND, msg: u32, w: WPARAM, l: LPARAM) -> isize {
     match msg {
+        WM_TIMER => update::timer(h, w, idle(h) && IsWindowVisible(h) == 0),
+        update::FINISHED => update::finish(h, idle(h)),
         WM_INITDIALOG => {
             EnableWindow(GetDlgItem(h, 205), 0);
             SendMessageW(
@@ -341,6 +354,7 @@ pub unsafe fn run(args: Vec<String>) -> bool {
         }
         open(h);
     }
+    update::schedule(h, true);
     let mut msg = MSG::default();
     loop {
         let code = GetMessageW(&mut msg, null_mut(), 0, 0);
@@ -418,8 +432,10 @@ fn list_and_menu_resources() {
         assert_eq!(GetMenuItemID(root, 0), 301);
         assert_eq!(GetMenuItemID(root, 2), 304);
         assert_eq!(GetMenuItemID(root, 3), 305);
-        assert_eq!(GetMenuItemID(root, 8), 303);
-        assert_eq!(GetMenuItemID(GetSubMenu(root, 6), 0), 204);
+        assert_eq!(GetMenuItemID(root, 4), 306);
+        assert_eq!(GetMenuItemID(root, 5), 307);
+        assert_eq!(GetMenuItemID(root, 10), 303);
+        assert_eq!(GetMenuItemID(GetSubMenu(root, 8), 0), 204);
         DestroyMenu(menu);
         render(h, Ok(aim::Inventory::default()));
         assert_eq!(selected(h), None);

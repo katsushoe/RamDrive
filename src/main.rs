@@ -5,6 +5,7 @@ mod startup;
 mod template;
 use startup::Setting;
 mod tray;
+mod update;
 use aim::wide;
 use profile::Profile;
 use std::sync::Mutex;
